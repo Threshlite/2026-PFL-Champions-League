@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PFL Champions League</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #0d0818; --panel: #1a1030; --card: #21153d; --line: #382760;
+    --text: #ffffff; --muted: #a99bcc; --accent: #8c52ff; --star: #00dda8; --win: #00dda8;
+    --live: #ff4f8b; --po: #b48cff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--text); min-height: 100vh;
+         background: radial-gradient(1100px 500px at 15% -10%, rgba(140,82,255,.30), transparent 60%),
+                     radial-gradient(800px 400px at 100% 0%, rgba(0,221,168,.12), transparent 60%), var(--bg);
+         background-attachment: fixed; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header, main { max-width: 1400px; margin: 0 auto; padding: 20px 20px 8px; }
+  main { padding-top: 6px; padding-bottom: 40px; }
+  .brand { display: flex; align-items: center; gap: 16px; }
+  .brand .logo { width: 96px; height: 96px; flex: none; object-fit: contain; filter: drop-shadow(0 4px 14px rgba(140,82,255,.45)); }
+  h1 { margin: 0; font-size: 26px; letter-spacing: .5px; }
+  .sub { color: var(--muted); margin-top: 4px; }
+  .champ { display: flex; align-items: center; gap: 14px; margin: 14px 0 4px; padding: 14px 18px; border-radius: 12px;
+           font-size: 18px; background: linear-gradient(90deg, rgba(140,82,255,.45), rgba(0,221,168,.18)); border: 2px solid var(--star); }
+  .champ b { color: var(--win); }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tabs button, .pills button { background: var(--panel); color: var(--muted); border: 1px solid var(--line);
+                 padding: 8px 14px; border-radius: 8px; cursor: pointer; font: inherit; }
+  .tabs button.on, .pills button.on { color: #fff; background: var(--accent); border-color: var(--accent); }
+  .tabs button:hover, .pills button:hover { border-color: var(--accent); }
+  input[type=search] { flex: 1; min-width: 200px; max-width: 360px; background: var(--panel); color: var(--text);
+                       border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font: inherit; }
+  input[type=search]:focus { outline: none; border-color: var(--win); }
+  .hidden { display: none !important; }
+  .section-title { margin: 22px 0 10px; font-size: 16px; }
+  .info { color: var(--muted); max-width: 860px; }
+  .tag { font-size: 10px; font-weight: 700; color: #fff; background: var(--live); border-radius: 4px; padding: 1px 5px; margin-left: 6px; vertical-align: middle; }
+
+  /* group tables */
+  .groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr)); gap: 16px; }
+  .gcard { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .gcard h3 { margin: 0; padding: 10px 14px; font-size: 14px; letter-spacing: 1px; text-transform: uppercase;
+              background: linear-gradient(90deg, rgba(140,82,255,.35), transparent); border-bottom: 1px solid var(--line); }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  td.tm { max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
+  td.pts { font-weight: 800; }
+  tr.q1 td:first-child { box-shadow: inset 4px 0 0 var(--win); }
+  tr.q2 td:first-child { box-shadow: inset 4px 0 0 var(--po); }
+  tr.out td { color: var(--muted); }
+  tr.hl td { background: rgba(140,82,255,.35); color: var(--text); }
+  .form { display: inline-flex; gap: 3px; }
+  .form i { width: 16px; height: 16px; border-radius: 4px; font-size: 10px; font-style: normal; font-weight: 800;
+            display: inline-flex; align-items: center; justify-content: center; }
+  .form .W { background: var(--win); color: #04221c; } .form .D { background: #8a7fb0; color: #160e2b; } .form .L { background: var(--live); color: #fff; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: 12px; margin: 4px 0 14px; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  .legend .l1::before { background: var(--win); } .legend .l2::before { background: var(--po); } .legend .l3::before { background: var(--line); }
+  @media (max-width: 600px) { .hide-sm { display: none; } td, th { padding: 6px 5px; } td.tm { max-width: 130px; } }
+
+  /* match cards */
+  .pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .pills button { padding: 6px 10px; font-size: 13px; }
+  .pills button small { display: block; font-size: 10px; opacity: .8; }
+  .mdgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+  .mdgroup h4 { margin: 0 0 8px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; }
+  .match { background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-bottom: 8px; }
+  .match.live { border-color: var(--live); }
+  .match[data-k] { cursor: pointer; transition: border-color .15s; }
+  .match[data-k]:hover { border-color: var(--accent); }
+  .row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; min-height: 32px; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .legs { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .row .score { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 28px; text-align: right; }
+  .row.win { box-shadow: inset 3px 0 0 var(--win); } .row.win .name { font-weight: 700; } .row.win .score { color: var(--win); }
+  .row.lose { opacity: .5; } .row.tbd .name { color: var(--muted); font-style: italic; }
+  .row.hl { background: rgba(140,82,255,.45); opacity: 1; }
+  .bye { color: var(--muted); font-size: 12px; margin: 2px 0 0; }
+  .note { font-size: 11px; color: #c9b5ff; padding: 3px 10px 5px; border-top: 1px dashed var(--line); }
+
+  /* bracket */
+  .bracket-wrap { overflow-x: auto; padding-bottom: 10px; }
+  .bracket { display: flex; gap: 18px; min-width: max-content; }
+  .col { display: flex; flex-direction: column; width: 250px; }
+  .col h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted);
+            padding: 6px 0; border-bottom: 2px solid var(--accent); }
+  .col h3 .gw { font-weight: 400; }
+  .col .matches { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 6px; }
+  .col .match { margin: 0; }
+  .seed { font-size: 10px; font-weight: 800; color: var(--win); background: rgba(0,221,168,.12); border-radius: 4px; padding: 1px 5px; flex: none; }
+  .half { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--po); margin: 4px 0 -2px; }
+  .chipline { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 16px; }
+  .chipline span { background: rgba(0,221,168,.15); color: var(--win); border-radius: 6px; padding: 3px 8px; font-size: 12px; font-weight: 600; }
+
+  /* line-up panel */
+  .overlay { position: fixed; inset: 0; background: rgba(6,3,14,.8); display: flex; align-items: flex-start;
+             justify-content: center; padding: 30px 12px; overflow-y: auto; z-index: 10; }
+  .modal { background: var(--panel); border: 1px solid var(--accent); border-radius: 14px; width: 100%; max-width: 760px;
+           box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px;
+                border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .8px; }
+  .modal-head button.x { background: none; border: 0; color: var(--text); font-size: 22px; cursor: pointer; line-height: 1; }
+  .legtabs { display: flex; gap: 6px; padding: 10px 16px 0; }
+  .legtabs button { background: var(--card); color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; font: inherit; font-size: 12px; }
+  .legtabs button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .sides { display: grid; grid-template-columns: 1fr 1fr; }
+  .side { padding: 14px 16px; min-width: 0; }
+  .side + .side { border-left: 1px solid var(--line); }
+  .side h4 { margin: 0; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side .meta { color: var(--muted); font-size: 12px; }
+  .side .big { font-size: 30px; font-weight: 800; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
+  .side.won .big { color: var(--win); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; min-height: 20px; }
+  .chip { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: rgba(140,82,255,.35); color: #e2d6ff; }
+  .chip.hit { background: rgba(255,79,139,.18); color: var(--live); }
+  .grp { margin-top: 10px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; border-bottom: 1px solid var(--line); padding-bottom: 3px; }
+  .pl { display: flex; align-items: center; gap: 6px; padding: 4px 0; font-size: 13px; }
+  .pl .pn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pl .club { color: var(--muted); font-size: 11px; }
+  .pl .pts { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 24px; text-align: right; }
+  .pl.dnp { opacity: .45; } .pl.out { text-decoration: line-through; opacity: .4; }
+  .cap { font-size: 10px; font-weight: 800; border-radius: 50%; width: 17px; height: 17px; display: inline-flex; align-items: center;
+         justify-content: center; background: var(--win); color: #04221c; flex: none; }
+  .cap.v { background: transparent; border: 1px solid var(--win); color: var(--win); }
+  .sub-in { color: var(--win); font-size: 11px; font-weight: 700; }
+  .modal-foot { padding: 10px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+  @media (max-width: 600px) { .side { padding: 12px 10px; } .pl { font-size: 12px; } .side .big { font-size: 24px; } .pl .club { display: none; } }
+  /* team schedule */
+  .tlink { cursor: pointer; }
+  .tlink:hover { color: var(--win); text-decoration: underline; }
+  .hint { color: var(--muted); font-size: 12px; margin: -4px 0 12px; }
+  .team-head { padding: 16px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+  .team-head h2 { margin: 0; font-size: 22px; }
+  .team-head .meta { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .badge { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 3px 8px; }
+  .badge.q1 { background: rgba(0,221,168,.18); color: var(--win); }
+  .badge.q2 { background: rgba(140,82,255,.30); color: #e2d6ff; }
+  .badge.out { background: rgba(255,255,255,.08); color: var(--muted); }
+  .stats { display: flex; gap: 8px; margin-left: auto; }
+  .stats div { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; text-align: center; min-width: 52px; }
+  .stats b { display: block; font-size: 18px; } .stats span { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .sched { padding: 4px 16px 14px; }
+  .srow { display: grid; grid-template-columns: 92px 1fr auto 26px; gap: 10px; align-items: center; padding: 8px 10px;
+          border: 1px solid var(--line); border-radius: 8px; background: var(--card); margin-top: 6px; }
+  .srow[data-k] { cursor: pointer; } .srow[data-k]:hover { border-color: var(--accent); }
+  .srow.off { background: transparent; border-style: dashed; color: var(--muted); }
+  .srow.live { border-color: var(--live); }
+  .srow .when { color: var(--muted); font-size: 12px; line-height: 1.2; } .srow .when b { color: var(--text); font-size: 13px; display: block; }
+  .srow .opp { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .srow .opp small { color: var(--muted); }
+  .srow .sc { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+  .srow .sc small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; text-align: right; }
+  .res { width: 24px; height: 24px; border-radius: 6px; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+  .res.W { background: var(--win); color: #04221c; } .res.D { background: #8a7fb0; color: #160e2b; } .res.L { background: var(--live); color: #fff; }
+  .res.U { border: 1px solid var(--line); color: var(--muted); } .res.LV { background: var(--live); color: #fff; font-size: 8px; }
+  @media (max-width: 600px) { .srow { grid-template-columns: 70px 1fr auto 24px; gap: 8px; } .stats { margin-left: 0; } }
+  .empty { padding: 30px; text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <img class="logo" src="logo.svg" alt="PFL Champions League">
+    <div>
+      <h1 id="title">PFL Champions League</h1>
+      <div class="sub" id="status">Loading…</div>
+    </div>
+  </div>
+  <div id="champ"></div>
+  <div class="controls">
+    <div class="tabs">
+      <button data-tab="groups" class="on">Groups</button>
+      <button data-tab="fixtures">Fixtures</button>
+      <button data-tab="ko">Knockouts</button>
+      <button data-tab="rules">Rules</button>
+    </div>
+    <input type="search" id="search" placeholder="Find your team…" autocomplete="off">
+  </div>
+</header>
+<main>
+  <section id="tab-groups"></section>
+  <section id="tab-fixtures" class="hidden"></section>
+  <section id="tab-ko" class="hidden"></section>
+  <section id="tab-rules" class="hidden">
+    <div class="info">
+      <h2 class="section-title">How it works</h2>
+      <p><b>Group stage:</b> 4 groups of 9. Each team plays the other 8 in its group once, on 9 Champions League matchdays
+         (FPL GW 4, 7, 8, 10, 12, 15, 18, 22, 23); each matchday one team per group sits out. Win = 3 points, draw = 1.
+         Teams level on points are separated by total FPL points scored in their group games.</p>
+      <p><b>Qualification:</b> 1st and 2nd in each group go straight to the Round of 16. 3rd–6th go into a random
+         Playoff draw (teams from the same group can't be drawn together); the 8 Playoff winners complete the Round of 16. 7th–9th are out.</p>
+      <p><b>Knockouts:</b> Playoff (GW 26 &amp; 27) → Round of 16 (GW 29 &amp; 30) → Quarter-finals (GW 31 &amp; 32) →
+         Semi-finals (GW 34 &amp; 35) → Final (GW 38). Every tie except the Final is over two legs; the higher combined score
+         goes through. The Playoff is a random draw, and the whole bracket is fixed as soon as the group stage ends.</p>
+      <p><b>Bracket:</b> each Playoff winner meets a group qualifier in the Round of 16 (Playoff tie 1 → A1, tie 2 → D2,
+         tie 3 → B1, tie 4 → C2, tie 5 → C1, tie 6 → B2, tie 7 → D1, tie 8 → A2). Top half: A1, D2, B1, C2.
+         Bottom half: C1, B2, D1, A2. The two halves only meet in the Final.</p>
+      <p><b>Level on aggregate:</b> higher second-leg score, then (second leg) vice-captain's points → starting XI bonus
+         points → bench points → season total → coin flip (pre-drawn).</p>
+      <p><b>Scores</b> are gameweek points minus transfer hits. This page updates automatically every hour, including
+         live scores during a gameweek; results are final once FPL confirms the gameweek. Click any match to see both teams.</p>
+    </div>
+  </section>
+</main>
+<div id="overlay" class="overlay hidden"></div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S = null, query = "", md = null, backTeam = null;
+const SEEDS = ["A1", "D2", "B1", "C2", "C1", "B2", "D1", "A2"];
+const name = id => S.teams[id]?.name ?? "TBD";
+const hit = id => query && id && name(id).toLowerCase().includes(query);
+
+/* ---------- groups ---------- */
+function renderGroups() {
+  let h = `<div class="legend"><span class="l1">Round of 16</span><span class="l2">Playoff</span><span class="l3">Eliminated</span></div><p class="hint">Click a team to see its full schedule.</p><div class="groups">`;
+  for (const g of Object.keys(S.tables).sort()) {
+    h += `<div class="gcard"><h3>Group ${g}</h3><table><tr><th>#</th><th>Team</th><th class="n">P</th><th class="n hide-sm">W</th>` +
+         `<th class="n hide-sm">D</th><th class="n hide-sm">L</th><th class="n">FPL</th><th class="n">Pts</th><th class="hide-sm">Form</th></tr>`;
+    S.tables[g].forEach((r, i) => {
+      const cls = i < 2 ? "q1" : i < 6 ? "q2" : "out";
+      h += `<tr class="${cls}${hit(r.team) ? " hl" : ""}"><td class="n">${i + 1}</td><td class="tm"><span class="tlink" data-team="${r.team}">${esc(name(r.team))}</span></td>` +
+           `<td class="n">${r.p}</td><td class="n hide-sm">${r.w}</td><td class="n hide-sm">${r.d}</td><td class="n hide-sm">${r.l}</td>` +
+           `<td class="n">${r.fpl}</td><td class="n pts">${r.pts}</td><td class="hide-sm"><span class="form">${r.form.slice(-5).map(f => `<i class="${f}">${f}</i>`).join("")}</span></td></tr>`;
+    });
+    h += `</table></div>`;
+  }
+  $("#tab-groups").innerHTML = h + `</div>`;
+}
+
+/* ---------- fixtures ---------- */
+function card(a, b, sa, sb, opts = {}) {
+  const done = opts.winner !== undefined && opts.winner !== null;
+  const cls = id => done ? (opts.winner === id ? "win" : "lose") : "";
+  const row = (id, s, legs, tbd, seed) => !id ? `<div class="row tbd">${seed ? `<span class="seed">${seed}</span>` : ""}<span class="name">${esc(tbd || "TBD")}</span></div>` :
+    `<div class="row ${cls(id)}${hit(id) ? " hl" : ""}">${seed ? `<span class="seed">${seed}</span>` : ""}<span class="name">${esc(name(id))}</span>` +
+    `${legs ? `<span class="legs">${legs}</span>` : ""}<span class="score">${s ?? ""}</span></div>`;
+  return `<div class="match${opts.live ? " live" : ""}"${opts.key ? ` data-k="${opts.key}"` : ""}>` +
+         row(a, sa, opts.legsA, opts.tbdA, opts.seedA) + row(b, sb, opts.legsB, opts.tbdB) + (opts.note ? `<div class="note">${esc(opts.note)}</div>` : "") + `</div>`;
+}
+
+function renderFixtures() {
+  const mds = S.matchdays;
+  if (md === null) md = (S.fixtures.find(f => f.status === "live") || S.fixtures.find(f => f.status === "upcoming") || S.fixtures.at(-1)).gw;
+  let h = `<div class="pills">` + mds.map((gw, i) => `<button data-md="${gw}" class="${gw === md ? "on" : ""}">MD ${i + 1}<small>GW ${gw}</small></button>`).join("") + `</div>`;
+  const live = S.fixtures.some(f => f.gw === md && f.status === "live");
+  h += `<h2 class="section-title">Matchday ${mds.indexOf(md) + 1} · GW ${md}${live ? '<span class="tag">LIVE</span>' : ""}</h2>` +
+       `<p class="hint">Click a match to see both starting XIs. Click a team in the Groups tab for its full schedule.</p><div class="mdgrid">`;
+  for (const g of Object.keys(S.tables).sort()) {
+    const fx = S.fixtures.map((f, i) => [f, i]).filter(([f]) => f.group === g && f.gw === md);
+    const playing = new Set(fx.flatMap(([f]) => [f.a, f.b]));
+    const bye = Object.keys(S.teams).filter(t => S.teams[t].group === g && !playing.has(t));
+    h += `<div class="mdgroup"><h4>Group ${g}</h4>` + fx.map(([f, i]) => {
+      const w = f.status === "complete" ? (f.a_score > f.b_score ? f.a : f.b_score > f.a_score ? f.b : "draw") : null;
+      return card(f.a, f.b, f.a_score, f.b_score, { winner: w, live: f.status === "live", key: `f${i}`,
+                  note: w === "draw" ? "Draw" : "" });
+    }).join("") + (bye.length ? `<div class="bye">Week off: ${bye.map(t => `<span class="tlink" data-team="${t}">${esc(name(t))}</span>`).join(", ")}</div>` : "") + `</div>`;
+  }
+  $("#tab-fixtures").innerHTML = h + `</div>`;
+  document.querySelectorAll("[data-md]").forEach(b => b.onclick = () => { md = +b.dataset.md; renderFixtures(); });
+}
+
+/* ---------- knockouts ---------- */
+function renderKO() {
+  const ko = S.knockouts, sizes = [8, 8, 4, 2, 1];
+  let h = "";
+  if (S.auto_qualifiers) h += `<h2 class="section-title">Straight into the Round of 16</h2><div class="chipline">` +
+       S.auto_qualifiers.map(t => `<span class="tlink" data-team="${t}">${esc(name(t))} (${S.teams[t].group})</span>`).join("") + `</div>`;
+  else h += `<p class="info">The Playoff is drawn automatically once the group stage finishes (GW 23), and the whole bracket
+             is locked in at the same time. The winner of Playoff tie 1 plays A1 in the Round of 16, tie 2 plays D2, and so on.</p>`;
+  h += `<p class="hint">Click a tie to see both starting XIs for each leg.</p><div class="bracket-wrap"><div class="bracket">`;
+  ko.forEach((r, ri) => {
+    const legs = r.legs.map(g => "GW " + g).join(" & ");
+    h += `<div class="col"><h3>${esc(r.name)} <span class="gw">· ${legs}</span>${r.status === "live" ? '<span class="tag">LIVE</span>' : ""}</h3><div class="matches">`;
+    for (let i = 0; i < sizes[ri]; i++) {
+      if (sizes[ri] > 1 && (i === 0 || i === sizes[ri] / 2)) h += `<div class="half">${i ? "Bottom" : "Top"} half</div>`;
+      const t = r.ties[i];
+      const seedA = ri === 1 ? SEEDS[i] : "", tbdB = ri === 1 ? `Winner of Playoff tie ${i + 1}` : "";
+      if (!t) { h += card(null, null, null, null, { seedA, tbdA: ri === 1 ? `Group ${SEEDS[i][0]} ${SEEDS[i][1] === "1" ? "winner" : "runner-up"}` : "", tbdB }); continue; }
+      if (!t.b) { h += card(t.a, null, null, null, { seedA, tbdB }); continue; }
+      const legStr = side => r.legs.length > 1 && t.scores ? r.legs.map(g => t.scores[g]?.[side] ?? "–").join(" · ") : "";
+      h += card(t.a, t.b, t.agg?.[0], t.agg?.[1], { winner: t.winner ?? null, live: r.status === "live", key: `k${ri}-${i}`, seedA,
+                legsA: legStr(0), legsB: legStr(1),
+                note: (ri === 0 ? `Tie ${i + 1} · winner plays ${SEEDS[i]}` + (t.decided_by ? " · " : "") : "") + (t.decided_by ? `${name(t.winner)} won on ${t.decided_by}` : "") });
+    }
+    h += `</div></div>`;
+  });
+  $("#tab-ko").innerHTML = h + `</div></div>`;
+}
+
+/* ---------- line-up panel ---------- */
+const CHIPS = { bboost: "Bench Boost", "3xc": "Triple Captain", freehit: "Free Hit", wildcard: "Wildcard", manager: "Assistant Manager" };
+const GROUPS = { GK: "Goalkeeper", DEF: "Defenders", MID: "Midfielders", FWD: "Forwards", MGR: "Manager" };
+
+function playerRow(pk, L) {
+  const [el, , mult, cap, vice, pts, mins] = pk;
+  const [pname, club] = S.players?.[el] || ["?", ""];
+  const out = L.subs.some(s => s[1] === el), inn = L.subs.some(s => s[0] === el);
+  const badge = cap ? `<span class="cap">${mult === 3 ? "TC" : "C"}</span>` : vice ? `<span class="cap v">V</span>` : "";
+  return `<div class="pl ${out ? "out" : mins === 0 ? "dnp" : ""}">${badge}<span class="pn">${esc(pname)} <span class="club">${esc(club)}</span>` +
+         `${inn ? ' <span class="sub-in">↑ sub</span>' : ""}</span><span class="pts">${mult > 0 ? pts * mult : pts}</span></div>`;
+}
+
+function side(id, score, L, won) {
+  let h = `<div class="side${won ? " won" : ""}"><h4><span class="tlink" data-team="${id}" title="See full schedule">${esc(name(id))}</span></h4><div class="meta">Group ${S.teams[id].group}</div><div class="big">${score ?? "–"}</div>`;
+  if (!L) return h + `<div class="meta">Team appears once the gameweek deadline passes.</div></div>`;
+  h += `<div class="chips">${L.chip ? `<span class="chip">${esc(CHIPS[L.chip] || L.chip)}</span>` : ""}${L.hits ? `<span class="chip hit">−${L.hits} hit</span>` : ""}</div>`;
+  let last = "";
+  for (const pk of L.picks.filter(p => p[1] <= 11)) {
+    const g = (S.players?.[pk[0]] || [])[2] || "";
+    if (g !== last) { h += `<div class="grp">${GROUPS[g] || g}</div>`; last = g; }
+    h += playerRow(pk, L);
+  }
+  return h + `<div class="grp">Bench</div>` + L.picks.filter(p => p[1] > 11).map(pk => playerRow(pk, L)).join("") + `</div>`;
+}
+
+function openModal(key, legIdx) {
+  let a, b, gws, scores, title, status, winner, note;
+  if (key[0] === "f") {
+    const f = S.fixtures[+key.slice(1)];
+    [a, b, gws, scores] = [f.a, f.b, [f.gw], { [f.gw]: [f.a_score, f.b_score] }];
+    title = `Group ${f.group} · Matchday ${S.matchdays.indexOf(f.gw) + 1} · GW ${f.gw}`; status = f.status;
+    winner = f.status === "complete" ? (f.a_score > f.b_score ? a : f.b_score > f.a_score ? b : null) : null;
+  } else {
+    const [ri, i] = key.slice(1).split("-").map(Number), r = S.knockouts[ri], t = r.ties[i];
+    if (!t || !t.a || !t.b) return;
+    [a, b, gws, scores] = [t.a, t.b, r.legs, t.scores || {}];
+    title = r.name; status = r.status; winner = t.winner;
+    note = t.agg ? `Aggregate: ${name(a)} ${t.agg[0]} – ${t.agg[1]} ${name(b)}.` + (t.decided_by ? ` ${name(t.winner)} won on ${t.decided_by}.` : "") : "";
+  }
+  legIdx = legIdx ?? Math.max(0, gws.filter(g => scores[g]).length - 1);
+  const gw = gws[legIdx], sc = scores[gw] || [];
+  const L = S.lineups[gw] || {};
+  const legWinner = sc.length && sc[0] !== sc[1] ? (sc[0] > sc[1] ? a : b) : null;
+  $("#overlay").innerHTML = `<div class="modal" role="dialog"><div class="modal-head"><span>` +
+    `${backTeam ? `<span class="tlink" data-team="${backTeam}" style="text-transform:none">‹ Back</span> · ` : ""}${esc(title)}` +
+    `${status === "live" ? '<span class="tag">LIVE</span>' : ""}</span><button class="x" aria-label="Close" onclick="closeModal()">×</button></div>` +
+    (gws.length > 1 ? `<div class="legtabs">${gws.map((g, j) => `<button class="${j === legIdx ? "on" : ""}" onclick="openModal('${key}',${j})">Leg ${j + 1} · GW ${g}</button>`).join("")}</div>` : "") +
+    `<div class="sides">${side(a, sc[0], L[a], gws.length > 1 ? legWinner === a : winner === a)}${side(b, sc[1], L[b], gws.length > 1 ? legWinner === b : winner === b)}</div>` +
+    `<div class="modal-foot">${note ? esc(note) + " " : ""}${status === "live" ? "Live: points refresh about every hour. Faded players haven't played yet (or didn't play). " : ""}` +
+    `C = captain, V = vice-captain, ↑ = automatic sub, struck through = subbed off.</div></div>`;
+  $("#overlay").classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+}
+function openTeam(id) {
+  const t = S.teams[id], table = S.tables[t.group] || [], pos = table.findIndex(r => r.team === id), r = table[pos] || {};
+  const groupsDone = S.fixtures.every(f => f.status === "complete");
+  const cls = pos < 2 ? "q1" : pos < 6 ? "q2" : "out";
+  const label = (groupsDone ? ["Round of 16", "Playoff", "Eliminated"] : ["In a Round of 16 spot", "In a Playoff spot", "Outside the top 6"])[["q1","q2","out"].indexOf(cls)];
+  const ord = n => n + ({ 1: "st", 2: "nd", 3: "rd" }[n] || "th");
+  let h = `<div class="modal" role="dialog"><div class="modal-head"><span>Team schedule</span><button class="x" aria-label="Close" onclick="closeModal()">×</button></div>` +
+    `<div class="team-head" data-team-id="${id}"><div><h2>${esc(t.name)}</h2><div class="meta">Group ${t.group} · ${ord(pos + 1)} place · <span class="badge ${cls}">${label}</span></div></div>` +
+    `<div class="stats"><div><b>${r.w ?? 0}-${r.d ?? 0}-${r.l ?? 0}</b><span>W-D-L</span></div><div><b>${r.pts ?? 0}</b><span>Pts</span></div><div><b>${r.fpl ?? 0}</b><span>FPL</span></div></div></div>`;
+  h += `<div class="sched"><div class="grp">Group stage</div>`;
+  S.matchdays.forEach((gw, n) => {
+    const i = S.fixtures.findIndex(f => f.gw === gw && (f.a === id || f.b === id));
+    const when = `<div class="when"><b>MD ${n + 1}</b>GW ${gw}</div>`;
+    if (i < 0) { h += `<div class="srow off">${when}<div class="opp">Week off</div><div></div><div></div></div>`; return; }
+    const f = S.fixtures[i], home = f.a === id, opp = home ? f.b : f.a;
+    const my = home ? f.a_score : f.b_score, their = home ? f.b_score : f.a_score;
+    const res = f.status === "complete" ? (my > their ? "W" : my < their ? "L" : "D") : f.status === "live" ? "LV" : "U";
+    h += `<div class="srow${f.status === "live" ? " live" : ""}" data-k="f${i}">${when}<div class="opp"><small>vs</small> ${esc(name(opp))}</div>` +
+         `<div class="sc">${my == null ? "" : `${my} – ${their}`}</div><span class="res ${res}">${res === "LV" ? "LIVE" : res === "U" ? "" : res}</span></div>`;
+  });
+  let ko = "";
+  S.knockouts.forEach((rd, ri) => rd.ties.forEach((tie, i) => {
+    const po = S.knockouts[0].ties[i];
+    if (ri === 1 && !tie.b && po && (po.a === id || po.b === id) && po.winner !== (po.a === id ? po.b : po.a)) {
+      ko += `<div class="srow off"><div class="when"><b>R16</b>GW ${rd.legs.join(" & ")}</div><div class="opp"><small>if through:</small> vs ${esc(name(tie.a))} (${SEEDS[i]})</div><div></div><div></div></div>`;
+      return;
+    }
+    if (tie.a !== id && tie.b !== id) return;
+    const s = tie.a === id ? 0 : 1, opp = s ? tie.a : tie.b;
+    const legs = rd.legs.map(g => tie.scores?.[g] ? `${tie.scores[g][s]}–${tie.scores[g][1 - s]}` : "–").join(", ");
+    const res = tie.winner ? (tie.winner === id ? "W" : "L") : rd.status === "live" ? "LV" : "U";
+    ko += `<div class="srow${rd.status === "live" ? " live" : ""}"${tie.a && tie.b ? ` data-k="k${ri}-${i}"` : ""}><div class="when"><b>${esc(rd.name.replace("Quarter-finals","QF").replace("Semi-finals","SF").replace("Round of 16","R16"))}</b>GW ${rd.legs.join(" & ")}</div>` +
+          `<div class="opp"><small>vs</small> ${opp ? esc(name(opp)) : `Winner of ${po ? `${esc(name(po.a))} / ${esc(name(po.b))}` : `Playoff tie ${i + 1}`}`}</div><div class="sc">${tie.agg ? `${tie.agg[s]} – ${tie.agg[1 - s]}` : ""}${rd.legs.length > 1 && tie.agg ? `<small>${legs}</small>` : ""}</div>` +
+          `<span class="res ${res}">${res === "LV" ? "LIVE" : res === "U" ? "" : res}</span></div>`;
+  }));
+  if (ko) h += `<div class="grp" style="margin-top:16px">Knockouts</div>` + ko;
+  h += `</div><div class="modal-foot">Click a match to see both starting XIs.</div></div>`;
+  $("#overlay").innerHTML = h;
+  $("#overlay").classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+}
+function closeModal() { backTeam = null; $("#overlay").classList.add("hidden"); document.body.style.overflow = ""; }
+$("#overlay").addEventListener("click", e => { if (e.target.id === "overlay") closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-team]");
+  if (t) { e.stopPropagation(); openTeam(t.dataset.team); return; }
+  const c = e.target.closest(".match[data-k], .srow[data-k]");
+  if (c) { backTeam = c.classList.contains("srow") ? $("#overlay [data-team-id]")?.dataset.teamId : null; openModal(c.dataset.k); }
+});
+
+/* ---------- page ---------- */
+function renderHeader() {
+  $("#title").textContent = S.title;
+  document.title = S.title;
+  const liveF = S.fixtures.find(f => f.status === "live"), liveK = S.knockouts.find(r => r.status === "live");
+  const nextF = S.fixtures.find(f => f.status === "upcoming"), nextK = S.knockouts.find(r => r.status !== "complete");
+  const stage = S.champion ? "Competition complete" : liveF ? `Group stage · Matchday ${S.matchdays.indexOf(liveF.gw) + 1} · live`
+              : liveK ? `${liveK.name} · live` : nextF ? `Group stage · next: Matchday ${S.matchdays.indexOf(nextF.gw) + 1} (GW ${nextF.gw})`
+              : nextK ? `Next: ${nextK.name} (GW ${nextK.legs[0]})` : "";
+  $("#status").textContent = `${stage} · updated ${new Date(S.updated_at).toLocaleString()}`;
+  $("#champ").innerHTML = S.champion ? `<div class="champ">🏆 Champion: <b>${esc(name(S.champion))}</b></div>` : "";
+}
+function render() { renderHeader(); renderGroups(); renderFixtures(); renderKO(); }
+
+function showTab(t) {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x.dataset.tab === t));
+  ["groups", "fixtures", "ko", "rules"].forEach(x => $("#tab-" + x).classList.toggle("hidden", x !== t));
+}
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+$("#search").addEventListener("input", e => {
+  query = e.target.value.trim().toLowerCase();
+  if (!S) return;
+  render();
+  const first = document.querySelector("main section:not(.hidden) .hl");
+  if (first) first.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+});
+
+fetch("ucl.json?v=" + Date.now()).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => {
+  S = d; render();
+  if (S.knockouts[0].ties.length) showTab("ko");
+}).catch(() => { $("#status").textContent = "Setting up… check back in a few minutes."; });
+</script>
+</body>
+</html>
